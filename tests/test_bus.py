@@ -1,8 +1,6 @@
 import pytest
 
-import tps25751
-
-from tps25751 import TPS25751, BusError, I2CcDevice, TaskError
+from tps25751 import TPS25751, BusError, I2CcDevice, ModeError, TaskError
 from fakes import FakeSMBus, FakeTarget, FakeTPS
 
 
