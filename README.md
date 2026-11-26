@@ -58,7 +58,7 @@ import bq2579x
 charger = bq2579x.open(tps25751.I2CcDevice(tps, 0x6B))
 ```
 
-The controller runs single transactions on its I2C controller port (I2Cc) with the 4CC tasks `I2Cr` (up to 64 bytes) and `I2Cw` (up to 11 bytes); `I2CcDevice` splits longer transfers. `I2Cw` only queues the write behind the controller's own transactions, so `I2CcDevice.queued_writes` is true and a driver should read written values back (the `bq2579x` charger driver does).
+The controller runs single transactions on its I2C controller port (I2Cc) with the 4CC tasks `I2Cr` (up to 10 bytes: the TRM allows 64, but the controller returns zeros after the tenth) and `I2Cw` (up to 11 bytes); `I2CcDevice` splits longer transfers. `I2Cw` only queues the write behind the controller's own transactions, so `I2CcDevice.queued_writes` is true and a driver should read written values back (the `bq2579x` charger driver does).
 
 ### Loading a configuration
 

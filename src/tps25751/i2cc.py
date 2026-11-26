@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .device import TPS25751
 
-I2CR_MAX = 64  # data bytes per I2Cr (output bytes 2-65)
+I2CR_MAX = 10  # data bytes per I2Cr: the TRM allows 64, the controller returns only 10
 I2CW_MAX = 11  # payload bytes per I2Cw (input bytes 4-14)
 
 
 class I2CcDevice:
     """A target at ``address`` on the I2Cc bus of ``tps``.
 
-    Longer transfers are split into chunks of 64 (read) and 11 (write) bytes. The controller only
+    Longer transfers are split into chunks of 10 (read) and 11 (write) bytes. The controller only
     queues writes behind its own transactions (``queued_writes``), so read written values back.
     """
 

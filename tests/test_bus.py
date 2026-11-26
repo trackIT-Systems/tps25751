@@ -72,7 +72,7 @@ def test_task_nack_on_i2cc():
 def test_length_limits():
     _, _, tps = setup()
     with pytest.raises(ValueError):
-        tps.i2c_read(0x6B, 0, 65)
+        tps.i2c_read(0x6B, 0, 11)
     with pytest.raises(ValueError):
         tps.i2c_write(0x6B, 0, bytes(12))
 
@@ -84,7 +84,7 @@ def test_i2cc_device_chunks():
     assert "0x6B" in repr(dev)
     regs = dev.read(0x00, 0x49)
     assert regs[0x48] == 0x19 and len(regs) == 0x49
-    assert sim.log == ["I2Cr", "I2Cr"]  # 64 + 9 bytes
+    assert sim.log == ["I2Cr"] * 8  # 7 x 10 + 3 bytes
     dev.write(0x28, bytes(range(1, 15)))  # 14 bytes: 11 + 3
     assert charger.writes[-2:] == [(0x28, bytes(range(1, 12))), (0x33, bytes([12, 13, 14]))]
 

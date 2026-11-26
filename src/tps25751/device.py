@@ -749,19 +749,25 @@ class TPS25751(HostInterface):
         self.task("GPsh" if high else "GPsl", bytes([gpio]))
 
     def i2c_read(self, target: int, reg: int, length: int) -> bytes:
-        """Read up to 64 bytes from ``target`` on the controller's I2Cc bus ('I2Cr')."""
-        if not 1 <= length <= 64:
-            raise ValueError(f"I2Cr reads 1-64 bytes, not {length}")
+        """Read up to 10 bytes from ``target`` on the controller's I2Cc bus ('I2Cr').
+
+        The TRM allows 64, but the controller returns only the first 10 bytes and zeros after them
+        (seen on hardware); :class:`I2CcDevice` splits longer reads.
+        """
+        if not 1 <= length <= 10:
+            raise ValueError(f"I2Cr reads 1-10 bytes, not {length}")
         return self._i2cc_task("I2Cr", bytes([target & 0x7F, reg, length]), 1 + length)
 
     def i2c_write(self, target: int, reg: int, payload: bytes) -> None:
         """Queue a write of up to 11 bytes to ``target`` on I2Cc ('I2Cw').
 
         Success means only that the transaction was queued; read the value back to be sure.
+        The length byte counts the register offset as well as the payload: with only the payload
+        counted, the controller writes the register offset without the data (seen on hardware).
         """
         if not 1 <= len(payload) <= 11:
             raise ValueError(f"I2Cw writes 1-11 bytes, not {len(payload)}")
-        self._i2cc_task("I2Cw", bytes([target & 0x7F, len(payload), reg, *payload]), 1)
+        self._i2cc_task("I2Cw", bytes([target & 0x7F, 1 + len(payload), reg, *payload]), 1)
 
     def _i2cc_task(self, task: str, data: bytes, out_len: int) -> bytes:
         try:

@@ -13,6 +13,7 @@ from . import __version__
 from .device import ADDRESS, APP, REGISTERS, TPS25751
 from .eeprom import read_eeprom, verify_eeprom, write_eeprom
 from .fields import Field, Number
+from .i2cc import I2CcDevice
 from .patch import BURST_ADDRESS, load_patch
 from .pdo import Rdo
 
@@ -219,7 +220,7 @@ def cmd_i2c(args, tps: TPS25751) -> None:
     if args.op == "read":
         if len(args.values) != 1:
             raise SystemExit("tps25751: i2c read TARGET REG LENGTH")
-        emit(args, {"data": tps.i2c_read(args.target, args.reg, parse_int(args.values[0]))})
+        emit(args, {"data": I2CcDevice(tps, args.target).read(args.reg, parse_int(args.values[0]))})
     else:
         payload = b"".join(parse_hex(v) for v in args.values)
         tps.i2c_write(args.target, args.reg, payload)

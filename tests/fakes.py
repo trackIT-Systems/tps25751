@@ -113,11 +113,13 @@ class FakeTPS:
             target, reg, n = data[0], data[1], data[2]
             if target not in self.i2cc:
                 return self._done(bytes([1]))
-            self._done(bytes([self.result]) + (self.i2cc[target].read(reg, n) if not self.result else b""))
+            # like the hardware: only the first 10 bytes are data, the rest reads as zeros
+            data = self.i2cc[target].read(reg, min(n, 10)).ljust(n, b"\0")
+            self._done(bytes([self.result]) + (data if not self.result else b""))
         elif task == "I2Cw":
-            target, n, reg = data[0], data[1], data[2]
-            if not self.result:
-                self.i2cc[target].write(reg, data[3 : 3 + n])
+            target, n, reg = data[0], data[1], data[2]  # n counts the register offset
+            if not self.result and n > 1:
+                self.i2cc[target].write(reg, data[3 : 2 + n])
             self._done(bytes([self.result]))
         elif task in ("Gaid", "GAID"):
             self.reboot_naks = 2
