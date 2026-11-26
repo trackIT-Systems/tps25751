@@ -3,6 +3,7 @@ import pytest
 from tps25751 import (
     TPS25751,
     EepromError,
+    ModeError,
     Event,
     PatchError,
     load_patch,
@@ -149,3 +150,10 @@ def test_eeprom_write_error(monkeypatch):
         write_eeprom(tps, b"x")
     with pytest.raises(ValueError):
         write_eeprom(tps, b"x", chunk=65)
+
+
+def test_eeprom_needs_app_mode():
+    _, tps = setup(b"PTCH")
+    for call in (lambda: read_eeprom(tps, 0, 16), lambda: write_eeprom(tps, b"x"), lambda: verify_eeprom(tps)):
+        with pytest.raises(ModeError, match="PTCH"):
+            call()

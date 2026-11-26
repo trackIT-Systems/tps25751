@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, fields as dc_fields
 from typing import Any
 
-from .bus import BusError, HostInterface
+from .bus import BusError, HostInterface, TaskError
 from .enums import (
     ApdoIlimOvershoot,
     ApdoVbusUvp,
@@ -752,7 +752,7 @@ class TPS25751(HostInterface):
         """Read up to 64 bytes from ``target`` on the controller's I2Cc bus ('I2Cr')."""
         if not 1 <= length <= 64:
             raise ValueError(f"I2Cr reads 1-64 bytes, not {length}")
-        return self.task("I2Cr", bytes([target & 0x7F, reg, length]), 1 + length)
+        return self._i2cc_task("I2Cr", bytes([target & 0x7F, reg, length]), 1 + length)
 
     def i2c_write(self, target: int, reg: int, payload: bytes) -> None:
         """Queue a write of up to 11 bytes to ``target`` on I2Cc ('I2Cw').
@@ -761,7 +761,15 @@ class TPS25751(HostInterface):
         """
         if not 1 <= len(payload) <= 11:
             raise ValueError(f"I2Cw writes 1-11 bytes, not {len(payload)}")
-        self.task("I2Cw", bytes([target & 0x7F, len(payload), reg, *payload]))
+        self._i2cc_task("I2Cw", bytes([target & 0x7F, len(payload), reg, *payload]), 1)
+
+    def _i2cc_task(self, task: str, data: bytes, out_len: int) -> bytes:
+        try:
+            return self.task(task, data, out_len)
+        except TaskError as e:
+            if e.result == 3 and (mode := self.mode()) != APP:
+                raise ModeError(f"'{task}' is not available in mode {mode!r}; load a configuration first") from e
+            raise
 
 
 def open(bus: int | str | object, address: int = ADDRESS, timeout: float = 1.0) -> TPS25751:  # noqa: A001

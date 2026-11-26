@@ -9,7 +9,8 @@ reaches it only through the PD controller, with the 4CC tasks (TRM SLVUCR8B, 4.5
   the address; 0xFF means busy;
 - 'FLvy': check the patch/configuration header at an address.
 
-The image is the EEPROM binary that TI's application customization tool exports; this module
+The tasks are rejected outside 'APP ' mode; 'FLrd' has no return code, so the mode is checked
+first. The image is the EEPROM binary that TI's application customization tool exports; this module
 writes it byte for byte and does not interpret its layout.
 """
 
@@ -18,7 +19,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from .device import TPS25751
+from .device import APP, TPS25751, ModeError
 
 READ_CHUNK = 16
 WRITE_CHUNK = 32
@@ -29,9 +30,16 @@ class EepromError(OSError):
     """An EEPROM write did not complete or did not read back."""
 
 
+def _check_mode(tps: TPS25751) -> None:
+    mode = tps.mode()
+    if mode != APP:
+        raise ModeError(f"the EEPROM tasks are not available in mode {mode!r}")
+
+
 def read_eeprom(tps: TPS25751, address: int, length: int,
                 progress: Callable[[int, int], None] | None = None) -> bytes:
     """``length`` bytes from ``address`` ('FLrd')."""
+    _check_mode(tps)
     out = bytearray()
     while len(out) < length:
         out += tps.run_4cc("FLrd", (address + len(out)).to_bytes(4, "little"), READ_CHUNK)
@@ -52,6 +60,7 @@ def write_eeprom(
     """Write ``image`` at ``address`` ('FLad', 'FLwd'), then compare it with a read-back."""
     if not 1 <= chunk <= 64:
         raise ValueError(f"FLwd writes 1-64 bytes, not {chunk}")
+    _check_mode(tps)
     tps.task("FLad", address.to_bytes(4, "little"))
     for offset in range(0, len(image), chunk):
         data = image[offset : offset + chunk]
@@ -74,4 +83,5 @@ def write_eeprom(
 
 def verify_eeprom(tps: TPS25751, address: int = 0) -> bool:
     """Whether the patch/configuration header at ``address`` is valid ('FLvy')."""
+    _check_mode(tps)
     return tps.run_4cc("FLvy", address.to_bytes(4, "little"))[0] == 0

@@ -1,5 +1,7 @@
 import pytest
 
+import tps25751
+
 from tps25751 import TPS25751, BusError, I2CcDevice, TaskError
 from fakes import FakeSMBus, FakeTarget, FakeTPS
 
@@ -116,3 +118,10 @@ def test_owned_bus(monkeypatch):
     dev = I2CcDevice(TPS25751(4), 0x6B)
     dev.close()
     assert dev.tps._bus.closed
+
+
+def test_i2cc_rejected_in_patch_mode():
+    _, sim, tps = setup(b"PTCH")
+    sim.result = 3
+    with pytest.raises(ModeError, match="PTCH"):
+        tps.i2c_read(0x6B, 0x48, 1)
