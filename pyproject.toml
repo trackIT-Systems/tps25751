@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tps25751"
+authors = [
+  {name = "Jonas Höchst", email = "hoechst@trackit.systems"}
+]
+dynamic = ["version"]
+description = "Driver and CLI for the TI TPS25751 USB PD controller: status, configuration, 4CC tasks, patch and EEPROM loading, I2C passthrough"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "smbus2>=0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov",
+]
+
+[project.urls]
+Repository = "https://github.com/trackIT-Systems/tps25751"
+
+[project.scripts]
+tps25751 = "tps25751.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "tps25751.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.coverage.run]
+source = ["tps25751"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
